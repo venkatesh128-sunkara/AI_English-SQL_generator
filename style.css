@@ -1,0 +1,47 @@
+/* Animated Blue Gradient Background */
+body {
+  margin: 0;
+  padding: 30px 20px;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* 1. Define a rich multi-shade blue gradient */
+  background: linear-gradient(
+    -45deg, 
+    #00c6ff, 
+    #0072ff, 
+    #1e3c72, 
+    #2a5298, 
+    #00d2ff
+  );
+
+  /* 2. Make the background larger than the screen so it has room to move */
+  background-size: 400% 400%;
+
+  /* 3. Apply the infinite animation loop (15 seconds long) */
+  animation: gradientAnimation 15s ease infinite;
+}
+
+/* Keyframes controlling the background position shift */
+@keyframes gradientAnimation {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* Optional: Keep your cards clean and semi-transparent over the moving background */
+.card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+}

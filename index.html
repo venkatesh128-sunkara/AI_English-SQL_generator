@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI SQL Generator & Executor</title>
+  
+  <!-- AlaSQL Library for In-Browser SQL execution -->
+  <script src="https://cdn.jsdelivr.net/npm/alasql@1.7/dist/alasql.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0b1120;
+      --card-bg: #151f32;
+      --card-border: #1e293b;
+      --text-main: #94a3b8;
+      --heading-blue: #38bdf8;
+      --btn-blue: #38bdf8;
+      --btn-blue-hover: #0284c7;
+      --btn-green: #22c55e;
+      --btn-green-hover: #16a34a;
+      --input-bg: #0f172a;
+      --input-border: #334155;
+      --error-text: #ef4444;
+      --schema-box-bg: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Page Header */
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--heading-blue);
+      margin-bottom: 8px;
+    }
+
+    header p {
+      font-size: 1rem;
+      color: var(--text-main);
+    }
+
+    /* Side-by-Side Grid Layout */
+    .grid-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 850px) {
+      .grid-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card h2 {
+      font-size: 1.25rem;
+      color: var(--heading-blue);
+      font-weight: 600;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+
+    /* Inputs and Textareas */
+    input[type="text"],
+    input[type="password"],
+    input[type="file"],
+    textarea {
+      width: 100%;
+      background-color: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 6px;
+      padding: 12px;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="file"] {
+      cursor: pointer;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--heading-blue);
+    }
+
+    textarea {
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      min-height: 120px;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .btn-blue {
+      background-color: var(--btn-blue);
+      color: #0f172a;
+      width: 100%;
+    }
+
+    .btn-blue:hover {
+      background-color: var(--btn-blue-hover);
+      color: #ffffff;
+    }
+
+    .btn-green {
+      background-color: var(--btn-green);
+      color: #0f172a;
+      align-self: flex-start;
+    }
+
+    .btn-green:hover {
+      background-color: var(--btn-green-hover);
+      color: #ffffff;
+    }
+
+    /* Schema Box */
+    .schema-box {
+      background-color: var(--schema-box-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 16px;
+      margin-top: 10px;
+    }
+
+    .schema-box h3 {
+      font-size: 0.95rem;
+      color: #f8fafc;
+      margin-bottom: 8px;
+    }
+
+    .schema-box p {
+      font-size: 0.85rem;
+      color: var(--text-main);
+      line-height: 1.4;
+    }
+
+    .schema-box strong {
+      color: #cbd5e1;
+    }
+
+    /* Results & Error Section */
+    .divider {
+      height: 1px;
+      background-color: var(--card-border);
+      margin: 10px 0;
+    }
+
+    .error-msg {
+      color: var(--error-text);
+      font-size: 0.95rem;
+      display: none;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 8px 12px;
+      border: 1px solid var(--card-border);
+    }
+
+    th {
+      background-color: var(--input-bg);
+      color: #f8fafc;
+    }
+
+    td {
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>AI SQL Generator & Executor</h1>
+      <p>Upload your CSV dataset, convert English statements into SQL queries, and run them instantly.</p>
+    </header>
+
+    <div class="grid-container">
+      <!-- Left Card: Input Form -->
+      <div class="card">
+        <h2>1. Enter Prompt</h2>
+
+        <!-- File Upload Area -->
+        <div class="form-group">
+          <label for="file-upload">Upload Dataset (CSV required):</label>
+          <input type="file" id="file-upload" accept=".csv" multiple />
+        </div>
+
+        <div class="form-group">
+          <label for="english-prompt">Natural Language Prompt:</label>
+          <textarea id="english-prompt" placeholder="e.g., show all records or find highest value..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="api-key">OpenAI API Key (Optional):</label>
+          <input type="password" id="api-key" placeholder="sk-..." />
+        </div>
+
+        <button id="generate-btn" class="btn btn-blue">Generate SQL Query</button>
+
+        <div class="schema-box">
+          <h3>Active Dataset Schema</h3>
+          <p id="schema-details">
+            <em>No dataset loaded. Please upload one or more CSV files above.</em>
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Card: Generated SQL & Execution Results -->
+      <div class="card">
+        <h2>2. Generated SQL Query</h2>
+
+        <div class="form-group">
+          <textarea id="sql-output" placeholder="Generated SQL will appear here..."></textarea>
+        </div>
+
+        <button id="execute-btn" class="btn btn-green">Execute Query</button>
+
+        <div class="divider"></div>
+
+        <h2>3. Results</h2>
+
+        <!-- Error Feedback Message -->
+        <div id="error-msg" class="error-msg">API Error: Failed to generate response.</div>
+
+        <!-- Dynamic Output Table -->
+        <div class="table-container">
+          <table id="results-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global array to keep track of active tables dynamically
+    let loadedTables = [];
+
+    // Robust CSV parser
+    function parseCSV(text) {
+      const lines = text.split(/\r\n|\n/).filter(line => line.trim() !== '');
+      if (lines.length === 0) return [];
+
+      const headers = lines[0].split(',').map(h => h.trim().replace(/^["']|["']$/g, ''));
+      const rows = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(',').map(v => v.trim().replace(/^["']|["']$/g, ''));
+        if (values.length === headers.length) {
+          const rowObj = {};
+          headers.forEach((header, index) => {
+            let val = values[index];
+            if (!isNaN(val) && val !== '') val = Number(val);
+            rowObj[header] = val;
+          });
+          rows.push(rowObj);
+        }
+      }
+      return rows;
+    }
+
+    // Dynamic Schema Extractor
+    function getDatabaseSchema() {
+      let schemaStrings = [];
+
+      loadedTables.forEach((tableName) => {
+        const sampleRow = alasql(`SELECT * FROM ${tableName} LIMIT 1`)[0];
+        const columns = sampleRow ? Object.keys(sampleRow).join(", ") : "";
+        schemaStrings.push(`${tableName}(${columns})`);
+      });
+
+      return schemaStrings.join("; ");
+    }
+
+    // Dynamic offline query generator based on uploaded dataset
+    function fallbackSqlGenerator(prompt) {
+      if (loadedTables.length === 0) return "";
+
+      const primaryTable = loadedTables[0];
+      const sampleRow = alasql(`SELECT * FROM ${primaryTable} LIMIT 1`)[0];
+      const columns = sampleRow ? Object.keys(sampleRow) : [];
+      const lower = prompt.toLowerCase();
+
+      // Find matching column name if present in prompt
+      const matchedCol = columns.find(col => lower.includes(col.toLowerCase()));
+
+      if (lower.includes("count") || lower.includes("how many")) {
+        return `SELECT COUNT(*) AS total_records FROM ${primaryTable};`;
+      }
+
+      if ((lower.includes("highest") || lower.includes("greatest") || lower.includes("max")) && matchedCol) {
+        return `SELECT * FROM ${primaryTable} ORDER BY ${matchedCol} DESC LIMIT 1;`;
+      }
+
+      if ((lower.includes("lowest") || lower.includes("min") || lower.includes("least")) && matchedCol) {
+        return `SELECT * FROM ${primaryTable} ORDER BY ${matchedCol} ASC LIMIT 1;`;
+      }
+
+      if (lower.includes("sort") || lower.includes("order by")) {
+        if (matchedCol) {
+          return `SELECT * FROM ${primaryTable} ORDER BY ${matchedCol} ASC;`;
+        }
+      }
+
+      return `SELECT * FROM ${primaryTable};`;
+    }
+
+    // Clean AI Query response
+    function cleanSqlOutput(rawSql) {
+      return rawSql.replace(/```sql/gi, "").replace(/```/g, "").trim();
+    }
+
+    // OpenAI API execution with dynamic schema
+    async function generateSqlWithOpenAI(prompt, apiKey) {
+      const schema = getDatabaseSchema();
+
+      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: "gpt-3.5-turbo",
+          messages: [
+            {
+              role: "system",
+              content: `You are an expert SQL generator. Output ONLY a raw executable SQL query for this dynamic schema: ${schema}. Do not wrap code in markdown tags.`
+            },
+            { role: "user", content: prompt }
+          ],
+          temperature: 0
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`API Returned HTTP Status ${response.status}`);
+      }
+
+      const data = await response.json();
+      return cleanSqlOutput(data.choices[0].message.content);
+    }
+
+    // DOM Handlers
+    document.addEventListener("DOMContentLoaded", () => {
+      const generateBtn = document.getElementById("generate-btn");
+      const executeBtn = document.getElementById("execute-btn");
+      const englishPrompt = document.getElementById("english-prompt");
+      const apiKeyInput = document.getElementById("api-key");
+      const sqlOutput = document.getElementById("sql-output");
+      const errorMsg = document.getElementById("error-msg");
+      const fileInput = document.getElementById("file-upload");
+      const schemaDetails = document.getElementById("schema-details");
+
+      const tableHead = document.querySelector("#results-table thead");
+      const tableBody = document.querySelector("#results-table tbody");
+
+      // Handle Dataset CSV Uploads
+      fileInput.addEventListener("change", (e) => {
+        const files = e.target.files;
+        if (!files.length) return;
+
+        loadedTables = [];
+        schemaDetails.innerHTML = "";
+
+        Array.from(files).forEach(file => {
+          const reader = new FileReader();
+          reader.onload = function(evt) {
+            const tableName = file.name.split('.')[0].replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
+            const parsedData = parseCSV(evt.target.result);
+
+            if (parsedData.length > 0) {
+              alasql(`DROP TABLE IF EXISTS ${tableName}`);
+              alasql(`CREATE TABLE ${tableName}`);
+              alasql.tables[tableName].data = parsedData;
+
+              if (!loadedTables.includes(tableName)) {
+                loadedTables.push(tableName);
+              }
+
+              const columns = Object.keys(parsedData[0]).join(", ");
+              schemaDetails.innerHTML += `<strong>${tableName}:</strong> ${columns}<br/>`;
+            }
+          };
+          reader.readAsText(file);
+        });
+      });
+
+      // Generate SQL Button Handler
+      generateBtn.addEventListener("click", async () => {
+        const prompt = englishPrompt.value.trim();
+        const apiKey = apiKeyInput.value.trim();
+        errorMsg.style.display = "none";
+
+        if (loadedTables.length === 0) {
+          errorMsg.textContent = "Please upload a CSV dataset file first.";
+          errorMsg.style.display = "block";
+          return;
+        }
+
+        if (!prompt) {
+          errorMsg.textContent = "Please enter a prompt.";
+          errorMsg.style.display = "block";
+          return;
+        }
+
+        let query = "";
+
+        if (apiKey) {
+          try {
+            query = await generateSqlWithOpenAI(prompt, apiKey);
+          } catch (err) {
+            errorMsg.textContent = `API Error: ${err.message}`;
+            errorMsg.style.display = "block";
+            query = fallbackSqlGenerator(prompt);
+          }
+        } else {
+          query = fallbackSqlGenerator(prompt);
+        }
+
+        sqlOutput.value = query;
+      });
+
+      // Execute Query Button Handler
+      executeBtn.addEventListener("click", () => {
+        const query = sqlOutput.value.trim();
+        tableHead.innerHTML = "";
+        tableBody.innerHTML = "";
+        errorMsg.style.display = "none";
+
+        if (!query) {
+          errorMsg.textContent = "No SQL query to execute.";
+          errorMsg.style.display = "block";
+          return;
+        }
+
+        try {
+          const results = alasql(cleanSqlOutput(query));
+
+          if (!results || (Array.isArray(results) && results.length === 0)) {
+            errorMsg.textContent = "Query executed successfully. No rows returned.";
+            errorMsg.style.display = "block";
+            return;
+          }
+
+          const rows = Array.isArray(results) ? results : [results];
+          const keys = Object.keys(rows[0]);
+
+          // Render Table Header
+          const headerRow = document.createElement("tr");
+          keys.forEach(key => {
+            const th = document.createElement("th");
+            th.textContent = key;
+            headerRow.appendChild(th);
+          });
+          tableHead.appendChild(headerRow);
+
+          // Render Table Rows
+          rows.forEach(row => {
+            const tr = document.createElement("tr");
+            keys.forEach(key => {
+              const td = document.createElement("td");
+              td.textContent = row[key] !== undefined ? row[key] : "";
+              tr.appendChild(td);
+            });
+            tableBody.appendChild(tr);
+          });
+
+        } catch (err) {
+          errorMsg.textContent = `SQL Execution Error: ${err.message}`;
+          errorMsg.style.display = "block";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
